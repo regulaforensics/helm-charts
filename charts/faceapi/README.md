@@ -4,7 +4,7 @@ Regula Face SDK API is a powerful solution for digital identity verification. Th
 
 ## Add Chart
 
-First of all, you need to add the `regulaforensics` chart:
+These examples use the public stable charts from https://regulaforensics.github.io/helm-charts.
 
 ```console
 helm repo add regulaforensics https://regulaforensics.github.io/helm-charts
@@ -305,6 +305,24 @@ ingress:
   pathType: Prefix
 ```
 
+## Restrict image downloads by domain
+
+FaceAPI can restrict downloads requested through `imageUrl` to a list of domain rules. The allowlist is disabled by default. To enable it, add the following to your Helm values file:
+
+```yaml
+config:
+  service:
+    egress:
+      allowedDomains:
+        enabled: true
+        rules:
+          - 'images.example.com'
+          - '*.cdn.example.com'
+          - 'media.example.com:8443'
+```
+
+Quote wildcard entries in YAML, including the standalone `'*'` rule. The chart preserves rule order and case. Omitted or `null` rules render as `null`; an explicit `[]` renders as an empty list.
+
 ## Application parameters
 
 | Parameter                                                 | Description                                                                       | Default                                                       |
@@ -316,6 +334,8 @@ ingress:
 | `config.sdk.liveness`                                     | Configuration of SDK `liveness` capabilities                                      | `[]`                                                          |
 | `config.sdk.options`                                      | Core (native SDK) options passed verbatim to the core library (e.g. `configPolicy`); disabled when unset | `{}`                                      |
 | `config.service.enrollment.enabled`                       | Enable enrollment/verify functionality (requires `liveness` and `search`)         | `false`                                                       |
+| `config.service.egress.allowedDomains.enabled`            | Enable domain allowlisting for `imageUrl` downloads                               | `false`                                                       |
+| `config.service.egress.allowedDomains.rules`              | List of domain rules for `imageUrl` downloads                                     | `null`                                                        |
 |                                                                                                                                                                                                               |
 | `config.service.webServer.port`                           | Port server binding                                                               | `41101`                                                       |
 | `config.service.webServer.workers`                        | Number of workers per pod                                                         | `1`                                                           |

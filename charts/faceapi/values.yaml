@@ -153,12 +153,6 @@ config:
     options: {}
 
   service:
-    egress:
-      allowedDomains:
-        # Restrict imageUrl downloads to the configured domain rules.
-        enabled: false
-        rules: null
-
     webServer:
       port: 41101
       workers: 1

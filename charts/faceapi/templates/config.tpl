@@ -25,12 +25,6 @@ service:
   extraConfig: {{- toYaml .Values.config.service.extraConfig | nindent 4 }}
   {{- end }}
 
-  {{- $allowedDomains := (.Values.config.service.egress | default dict).allowedDomains | default dict }}
-  egress:
-    allowedDomains:
-      enabled: {{ $allowedDomains.enabled | default false }}
-      rules: {{- toYaml $allowedDomains.rules | nindent 8 }}
-
   webServer:
     port: {{ .Values.config.service.webServer.port }}
     workers: {{ .Values.config.service.webServer.workers }}

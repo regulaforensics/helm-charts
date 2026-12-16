@@ -223,7 +223,7 @@ While IDV is running, the two backups cannot be taken at exactly the same moment
 
 ### Back up before every upgrade
 
-Before each upgrade, take a fresh backup of the database and the object storage, and copy `values.yaml` and the
+Before each upgrade, take a fresh backup of the database and the object storage, and copy the Secrets, `values.yaml`, and the
 versions from `helm list`. This backup is your way back if the upgrade fails. See [Upgrades](#upgrades).
 
 To get a consistent backup, stop IDV from changing data while you back up. Do this inside your maintenance window:
@@ -317,7 +317,7 @@ Use this order when you rebuild IDV from backups or fail over to a recovery site
 
    If the release already exists, use `helm upgrade` with the same options instead.
 
-4. Check the pods and the health endpoint. See [Check Health](#check-health). Then sign in and open a recent session to confirm that data is readable.
+4. Check the pods and the health endpoint. See [Check Health](#check-health). Scale up any service that is still at zero, except the Scheduler, which you switch on in step 5. Then sign in and open a recent session to confirm that data is readable.
 5. Switch the Scheduler on, only on the active site. Remove `--set scheduler.replicas=0` from your next `helm upgrade`, or run `kubectl scale deploy/idv-scheduler -n regula-idv --replicas=1`. Then move user traffic by switching DNS or the load balancer.
 6. If search is enabled, check that search returns results. The Indexer builds the indexes (see [Integrations](04-integrations.md#indexer)). If you did not restore the search store and search stays empty, contact Regula support for how to rebuild the indexes.
 

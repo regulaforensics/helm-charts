@@ -52,7 +52,7 @@ Complete this checklist on every environment, including test environments:
   helm get values idv -n regula-idv > values-before-upgrade.yaml
   ```
 
-- [ ] **Back up** the database, object storage, Secrets, and `values.yaml`, all at the same point in time. See
+- [ ] **Back up** the database, object storage, Secrets, and `values.yaml`. Stop IDV while you back up, so that the database and storage backups match. See
   [Back up before every upgrade](#back-up-before-every-upgrade).
 - [ ] **Confirm that you can restore the backup.** An untested backup is not a recovery plan.
 - [ ] **Preview the change** with `helm template` and compare it with your current configuration.
@@ -217,12 +217,35 @@ Search indexes (OpenSearch or MongoDB Atlas) can be rebuilt, so backing them up 
 >
 > A database backup and its encryption key are required together for recovery. Store both securely and regularly verify that you can restore them.
 
-The database and the object storage reference each other: records point to stored files. Take both backups at the same point in time and restore them together. Use your platform's tools, such as MongoDB Atlas backups or `mongodump`, and bucket versioning or replication for object storage.
+The database and the object storage belong together: database records point to files in storage. Always restore them as one set, taken as close in time as possible. Use your platform's tools, such as MongoDB Atlas backups or `mongodump`, and bucket versioning or replication for object storage.
+
+While IDV is running, the two backups cannot be taken at exactly the same moment. Verifications create new data, and the `cleanSessions` scheduled job deletes old data. A restored database can then point to files that the storage backup no longer has. For routine backups, keep the gap between the two as short as you can, and use point-in-time recovery or bucket versioning so that you can restore both to the same timestamp. For the backup before an upgrade, stop IDV first, as described below.
 
 ### Back up before every upgrade
 
 Before each upgrade, take a fresh backup of the database and the object storage, and copy `values.yaml` and the
 versions from `helm list`. This backup is your way back if the upgrade fails. See [Upgrades](#upgrades).
+
+To get a consistent backup, stop IDV from changing data while you back up. Do this inside your maintenance window:
+
+1. Note the current replica counts:
+
+   ```bash
+   kubectl get deploy -n regula-idv -l app.kubernetes.io/name=idv
+   ```
+
+2. Scale all IDV services down. This includes the `scheduler`, so that no scheduled job runs during the backup:
+
+   ```bash
+   kubectl scale deploy -n regula-idv -l app.kubernetes.io/name=idv --replicas=0
+   ```
+
+   If you use KEDA, pause the scaled object first, or it can scale the service back up. If you use the CPU and memory autoscaler, it stays inactive while a Deployment has zero replicas.
+
+3. Back up the database and the object storage, and confirm that both backups completed.
+4. Run the upgrade. See [Upgrades](#upgrades). Then check that every service runs with the replica count you noted. Scale up any service that is still at zero, and resume any paused scaled object.
+
+If you cannot stop IDV, take the backup online as described above, and accept that some recent data may be missing from the restored set.
 
 ### Test your restore
 
@@ -258,7 +281,7 @@ For pilot light and warm standby, replicate the following between the primary an
 - **Message broker:** enable RabbitMQ clustering or federation.
 - **Document Reader and Face API:** include `docreader` and `faceapi` and their data stores in the plan. IDV needs at least one of them for verification.
 
-Frontoffice (Public Preview), Backoffice, and Workflow support horizontal scaling, so they can run several instances behind a load balancer. Audit and Indexer do not scale out, but they can run idle at the recovery site. **Scheduler must run in only one site at a time.** Multiple Scheduler instances make each scheduled job run more than once. At a recovery site, keep it switched off with `scheduler.replicas: 0` until you fail over.
+Frontoffice (Public Preview), Backoffice, and Workflow support horizontal scaling, so they can run several instances behind a load balancer. Audit and Indexer do not scale out, but they can run idle at the recovery site. Scheduler is designed to run as a single instance, and multiple instances make each scheduled job run more than once. Run it against only one copy of the data at a time. At a recovery site, keep it switched off with `scheduler.replicas: 0` until you fail over, and switch it off on the failed site before you fail back. If you plan a multi-site setup that differs from this, confirm it with Regula.
 
 ### Prepare the recovery site
 
@@ -272,22 +295,30 @@ Keep these ready at the recovery site. Without them, restored data is unusable:
 
 ### Restore procedure
 
-Use this order when you rebuild IDV from backups or fail over to a recovery site:
+Use this order when you rebuild IDV from backups or fail over to a recovery site. Keep the `scheduler` switched off until step 5. Its scheduled jobs change and delete data, and they must not run against data that is only partly restored.
 
-1. Restore or promote the database and the object storage, both from the same point in time. If you use the search store, restore it or plan to rebuild it.
-2. Restore the Secrets, including the encryption key.
-3. Install IDV with the chart and application versions recorded with the backup, using the saved `values.yaml`:
+1. If IDV is running against the data you are about to replace, stop it first:
+
+   ```bash
+   kubectl scale deploy -n regula-idv -l app.kubernetes.io/name=idv --replicas=0
+   ```
+
+2. Restore or promote the database and the object storage from the same backup set. If you use the search store, restore it or plan to rebuild it. Restore the Secrets, including the encryption key.
+3. Install IDV with the chart and application versions recorded with the backup, using the saved `values.yaml`. Install with the Scheduler switched off:
 
    ```bash
    helm install idv regulaforensics/idv \
      --namespace regula-idv \
      --version <chart-version> \
      -f values.yaml \
+     --set scheduler.replicas=0 \
      --wait --timeout 10m
    ```
 
+   If the release already exists, use `helm upgrade` with the same options instead.
+
 4. Check the pods and the health endpoint. See [Check Health](#check-health). Then sign in and open a recent session to confirm that data is readable.
-5. Enable `scheduler` only on the active site, then move user traffic by switching DNS or the load balancer.
+5. Switch the Scheduler on, only on the active site. Remove `--set scheduler.replicas=0` from your next `helm upgrade`, or run `kubectl scale deploy/idv-scheduler -n regula-idv --replicas=1`. Then move user traffic by switching DNS or the load balancer.
 6. If search is enabled, check that search returns results. The Indexer builds the indexes (see [Integrations](04-integrations.md#indexer)). If you did not restore the search store and search stays empty, contact Regula support for how to rebuild the indexes.
 
 Do not upgrade the application version during recovery. Restore first, then upgrade as a separate step.

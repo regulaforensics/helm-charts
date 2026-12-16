@@ -106,7 +106,8 @@ Use the following configuration as a starting point. Adjust the hostnames, bucke
 licenseSecretName: idv-license
 
 image:
-  # Always pin the version in production.
+  # Always pin the version in production. Use the application version
+  # recommended in the release notes; do not rely on the chart's default.
   tag: "3.10.0"
   pullPolicy: IfNotPresent
 
@@ -313,7 +314,9 @@ You can now open `https://idv.example.com` and sign in.
 - [ ] Disruption budgets on `backoffice` and `workflow`
 - [ ] Only the `backoffice` service is reachable from outside
 - [ ] `networkPolicy.enabled` is disabled by default. Enable it with caution via `values.yaml`. It is intended for advanced users who understand Kubernetes network policies and can configure them appropriately for their environment. 
-- [ ] Backups running for the database and storage
+- [ ] Backups running for the database and storage, and a restore tested. See [Backups](07-operations.md#backups)
+- [ ] Disaster recovery plan agreed, with the encryption key, Secrets, and `values.yaml` stored outside the cluster. See [Disaster Recovery](07-operations.md#disaster-recovery)
+- [ ] Upgrade procedure known: back up first, and restore from backup rather than `helm rollback`. See [Upgrades](07-operations.md#upgrades)
 
 Using your own certificate authority for internal connections? See
 [Troubleshooting](08-troubleshooting.md#certificate-errors-on-internal-connections).

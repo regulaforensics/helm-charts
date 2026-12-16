@@ -33,6 +33,7 @@ kubectl logs -n regula-idv <pod> --previous
 - [A setting from a Secret has no effect](#the-secret-setting-has-no-effect)
 - [Certificate errors on internal connections](#certificate-errors-on-internal-connections)
 - [Everything restarted after I changed a setting](#everything-restarted-after-changing-a-setting)
+- [An upgrade failed or the application does not work after upgrading](#an-upgrade-failed-or-the-application-does-not-work-after-upgrading)
 
 
 ## A Pod Never Starts (`ContainerCreating`)
@@ -309,6 +310,30 @@ Run two or more
 `backoffice` and `workflow` replicas with disruption budgets if you need no interruption. See
 [Operations](07-operations.md#disruption-budgets).
 
+## An Upgrade Failed or the Application Does Not Work After Upgrading
+
+### Likely cause
+
+A configuration mistake in `values.yaml`, a dependency that is unreachable, or a version change that needs extra steps. Check the release notes and the chart's [upgrade notes](../../charts/idv/README.md#upgrading-from-1x-to-2x-idv-310).
+
+### Check
+
+```bash
+helm history idv -n regula-idv
+helm status idv -n regula-idv
+kubectl get pods -n regula-idv
+kubectl logs -n regula-idv <pod> --tail=200
+```
+
+### Fix
+
+If the cause is a configuration mistake and your data is not affected, correct `values.yaml` and run `helm upgrade` again.
+
+**Do not use `helm rollback`.** It does not undo changes made to your data. Stop, collect the information below, and
+contact Regula support. To return to the previous version, restore your pre-upgrade backup and install the versions recorded
+at the time. See [Upgrades](07-operations.md#if-the-upgrade-fails) and the
+[restore procedure](07-operations.md#restore-procedure).
+
 ## Information to Share with Support
 
 If the issue persists, collect the following information:
@@ -319,6 +344,10 @@ kubectl describe pods -n regula-idv
 kubectl logs -n regula-idv deploy/idv-backoffice --tail=500
 kubectl get configmap idv-config -n regula-idv -o jsonpath='{.data.idv-config}'
 helm get values idv -n regula-idv
+helm list -n regula-idv
+helm history idv -n regula-idv
 ```
+
+Also state the version you upgraded from and to, and whether you have a backup taken before the upgrade.
 
 > **Remove sensitive data before sharing.** The last two commands can reveal connection strings. If passwords or your encryption key were not stored in Secrets, they may also be exposed.

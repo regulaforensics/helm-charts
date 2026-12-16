@@ -7,8 +7,7 @@ production installation.
 
 | | |
 |---|---|
-| Chart version | `2.0.2` |
-| Application version | `3.10.0` |
+| Chart and application versions | See [`Chart.yaml`](../../charts/idv/Chart.yaml) and the [release notes](https://docs.regulaforensics.com/develop/idv/release-notes/) |
 | Kubernetes | 1.23 or newer |
 | Helm | 3.10 or newer |
 
@@ -22,7 +21,7 @@ production installation.
 | **[4. Integrations](04-integrations.md)** | Document scanning, face matching, search, email |
 | **[5. Configuration](05-configuration.md)** | Where settings live and how to change them |
 | **[6. Users and sign-in](06-auth-and-users.md)** | First account, SSO, roles |
-| **[7. Operations](07-operations.md)** | Upgrades, scaling, backups |
+| **[7. Operations](07-operations.md)** | Upgrades, scaling, backups, disaster recovery |
 | **[8. Troubleshooting](08-troubleshooting.md)** | When something does not work |
 
 New to this? Read [Requirements](01-requirements.md), then follow the

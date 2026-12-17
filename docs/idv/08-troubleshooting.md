@@ -331,7 +331,7 @@ If the cause is a configuration mistake and your data is not affected, correct `
 
 **Do not use `helm rollback`.** Data changes made by the newer application version remain in effect after a rollback. Stop, collect the information below, and
 contact Regula support. To return to the previous version, restore your pre-upgrade backup and install the versions recorded
-at the time. See [Upgrades](07-operations.md#if-the-upgrade-fails) and the
+at the time. See [Upgrades](07-operations.md#if-upgrade-fails) and the
 [restore procedure](07-operations.md#restore-procedure).
 
 ## Information to Share with Support

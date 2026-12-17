@@ -32,7 +32,7 @@ Keep `values.yaml` in version control and always pass the same file.
 > **Important**
 >
 > Take a backup before every upgrade. If an upgrade goes wrong, restore from that backup. Do not use `helm rollback`.
-> See [If the upgrade fails](#if-the-upgrade-fails).
+> See [If upgrade fails](#if-upgrade-fails).
 
 ### Before you upgrade
 
@@ -302,6 +302,12 @@ Follow these steps to restore IDV Platform from backups or fail over to a recove
    kubectl scale deploy -n regula-idv -l app.kubernetes.io/name=idv --replicas=0
    ```
 
+   If you use KEDA, pause the scaled objects before scaling down the services. Verify that all IDV pods have terminated before you restore the data:
+
+   ```bash
+   kubectl get pods -n regula-idv -l app.kubernetes.io/name=idv
+   ```
+
 2. Restore or promote the database and the object storage from the same backup set. If you use the search store, restore it or plan to rebuild it. Restore the Secrets, including the encryption key.
 3. Install IDV with the chart and application versions recorded with the backup, using the saved `values.yaml`. Keep scheduler disabled during installation:
 
@@ -316,14 +322,16 @@ Follow these steps to restore IDV Platform from backups or fail over to a recove
 
    If the Helm release already exists, use `helm upgrade` with the same options instead.
 
-4. Check the pods and the health endpoint. See [Check Health](#check-health). Scale up any service that still has zero, except the Scheduler, which you enable at step 5. Then sign in and open a recent session to confirm that data is readable.
-5. Enable `scheduler` only at the active production site. Remove `--set scheduler.replicas=0` when running `helm upgrade` again, or run the following command:
+4. Check the pods and the health endpoint. See [Check Health](#check-health). Scale up any service that still has zero replicas, except the Scheduler, which you enable at step 5. Then sign in and open a recent session to confirm that data is readable.
+5. Enable `scheduler` only at the active production site. Set `scheduler.replicas` to `1` in `values.yaml`, remove `--set scheduler.replicas=0`, and run `helm upgrade` again. Alternatively, run the following command:
 
-  ```replica
-  kubectl scale deploy/idv-scheduler -n regula-idv --replicas=1
-  ```
+   ```bash
+   kubectl scale deploy/idv-scheduler -n regula-idv --replicas=1
+   ```
 
-During failover, ensure that `scheduler` is disabled at the primary site to prevent duplicate execution of scheduled jobs and potential data conflicts. Then redirect user traffic to the recovery site by updating DNS or the load balancer configuration.
+   If you use `kubectl scale`, also set `scheduler.replicas` to `1` in `values.yaml`. Otherwise, the next `helm upgrade` disables the Scheduler again.
+
+   During failover, ensure that `scheduler` is disabled at the primary site to prevent duplicate execution of scheduled jobs and potential data conflicts. Then redirect user traffic to the recovery site by updating DNS or the load balancer configuration.
 
 6. If search is enabled, check that search returns results. The Indexer builds the indexes (see [Integrations](04-integrations.md#indexer)). If you did not restore the search store and search returns no results, contact Regula support for how to rebuild the indexes.
 
@@ -341,3 +349,4 @@ helm uninstall idv -n regula-idv
 The command removes IDV application resources but does not delete your Secrets and the volumes (PersistentVolumeClaims) of the bundled dependencies. Deleting the namespace removes them so
 **make sure the encryption key is saved elsewhere first.**
 
+The command removes IDV application resources but does not delete data stored in external object storage.

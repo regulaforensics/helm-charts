@@ -21,21 +21,22 @@ kubectl logs -n regula-idv <pod> --previous
 
 **Find your symptom below**. All examples assume the namespace `regula-idv` and release name `idv`.
 
-- [A Pod never starts (`ContainerCreating`)](#a-pod-never-starts-containercreating)
+- [Pod never starts (`ContainerCreating`)](#pod-never-starts-containercreating)
 - [Licence errors in the logs](#license-errors-in-log)
 - [Pods keep restarting (`CrashLoopBackOff`)](#pods-keep-restarting-crashloopbackoff)
-- [The portal loads but I cannot sign in](#the-portal-loads-but-i-cannot-sign-in)
+- [Portal loads but I cannot sign in](#portal-loads-but-i-cannot-sign-in)
 - [QR codes or phone scanning do not work](#qr-codes-or-phone-scanning-do-not-work)
-- [The address works but returns 404](#the-address-works-but-returns-404)
+- [The address works but returns 404](#address-works-but-returns-404)
 - [Search finds nothing / no Indexer running](#search-finds-nothing-or-no-indexer-is-running)
 - [My search settings are being ignored](#search-settings-are-ignored)
 - [Nothing is being saved to storage](#nothing-is-saved-to-storage)
-- [A setting from a Secret has no effect](#the-secret-setting-has-no-effect)
+- [Setting from a Secret has no effect](#secret-setting-has-no-effect)
 - [Certificate errors on internal connections](#certificate-errors-on-internal-connections)
-- [Everything restarted after I changed a setting](#everything-restarted-after-changing-a-setting)
+- [Everything restarted after I changed a setting](#everything-restarted-after-changing-setting)
+- [An upgrade failed or the application does not work after upgrading](#upgrade-failed-or-application-does-not-work-after-upgrade)
 
 
-## A Pod Never Starts (`ContainerCreating`)
+## Pod Never Starts (`ContainerCreating`)
 
 ### Likely cause
 
@@ -113,7 +114,7 @@ verification rather than at startup.
 If the credentials look right but clearly are not being used, see
 [subchart switches](05-configuration.md#how-configuration-works).
 
-## The Portal Loads but I Cannot Sign In
+## Portal Loads but I Cannot Sign In
 
 ### Likely cause
 
@@ -163,7 +164,7 @@ Set `config.baseUrl` to the public HTTPS address your users open in the browser,
 **Using `port-forward`.** It only works on your own machine; a phone cannot reach `127.0.0.1`.
   Phone capture needs a real hostname, DNS, and a certificate.
 
-## The Address Works but Returns 404
+## Address Works but Returns 404
 
 ### Likely cause
 
@@ -240,7 +241,7 @@ Set `config.storage.type` to `s3`, `az`, or `gcs`, make sure the bucket exists, 
 Local filesystem storage (`fs`) is not available
 for Kubernetes deployments and will not work if set.
 
-## The Secret Setting Has No Effect
+## Secret Setting Has No Effect
 
 ### Likely cause
 
@@ -293,7 +294,7 @@ mongodb://…?tls=true&tlsCAFile=/etc/regula/tls/ca-bundle.pem
 
 For OpenSearch set `verifyCerts: true`; for the broker use `amqps://`.
 
-## Everything Restarted After Changing a Setting
+## Everything Restarted After Changing Setting
 
 ### Likely cause
 
@@ -309,6 +310,30 @@ Run two or more
 `backoffice` and `workflow` replicas with disruption budgets if you need no interruption. See
 [Operations](07-operations.md#disruption-budgets).
 
+## Upgrade Failed or Application Does Not Work After Upgrade
+
+### Likely cause
+
+A configuration mistake in `values.yaml`, a dependency that is unreachable, or a version change that needs extra steps. Check the release notes and the chart's [upgrade notes](../../charts/idv/README.md#upgrading-from-1x-to-2x-idv-310).
+
+### Check
+
+```bash
+helm history idv -n regula-idv
+helm status idv -n regula-idv
+kubectl get pods -n regula-idv
+kubectl logs -n regula-idv <pod> --tail=200
+```
+
+### Fix
+
+If the cause is a configuration mistake and your data is not affected, correct `values.yaml` and run `helm upgrade` again.
+
+**Do not use `helm rollback`.** Data changes made by the newer application version remain in effect after a rollback. Stop, collect the information below, and
+contact Regula support. To return to the previous version, restore your pre-upgrade backup and install the versions recorded
+at the time. See [Upgrades](07-operations.md#if-upgrade-fails) and the
+[restore procedure](07-operations.md#restore-procedure).
+
 ## Information to Share with Support
 
 If the issue persists, collect the following information:
@@ -319,6 +344,10 @@ kubectl describe pods -n regula-idv
 kubectl logs -n regula-idv deploy/idv-backoffice --tail=500
 kubectl get configmap idv-config -n regula-idv -o jsonpath='{.data.idv-config}'
 helm get values idv -n regula-idv
+helm list -n regula-idv
+helm history idv -n regula-idv
 ```
+
+Also state the version you upgraded from and to, and whether you have a backup taken before the upgrade.
 
 > **Remove sensitive data before sharing.** The last two commands can reveal connection strings. If passwords or your encryption key were not stored in Secrets, they may also be exposed.

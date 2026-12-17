@@ -219,7 +219,7 @@ The database and the object storage belong together: database records point to f
 
 While IDV is running, the two backups cannot be taken at exactly the same moment. Verifications create new data, and the `cleanSessions` scheduled job deletes old data. A restored database can then point to files that the storage backup no longer has. For routine backups, keep the gap between the two as short as you can, and use point-in-time recovery or bucket versioning so that you can restore both to the same timestamp. For the backup before an upgrade, stop IDV first, as described below.
 
-### Back Up Before Every Upgrade
+### Back up before every upgrade
 
 Before each upgrade, create new backups of the database and object storage, save copies of the Secrets and `values.yaml`, and record the current chart and application versions using `helm list`.
 

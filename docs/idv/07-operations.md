@@ -201,13 +201,13 @@ IDV Platform does not store persistent data itself but relies on external databa
 
 | What | Why |
 |---|---|
-| **Database (MongoDB)** | Stores IDV records. Encrypt backups to protect data |
-| **Object storage** | Stores images, documents, and other persistent files |
-| **Encryption key (Fernet key)** | Required to decrypt data restored from a database backup. Store it separately from the database backup |
-| **Kubernetes Secrets** | `idv-secrets` (credentials and the encryption key), the license Secret, and TLS certificates. Keep them in a secrets vault. You cannot recreate them from the chart |
-| `values.yaml` | Contains the configuration needed to recreate the deployment |
-| Chart and application versions | A backup must be restored with the version that wrote it. Record them with every backup (`helm list -n regula-idv`) |
-| `docreader` and `faceapi` data | If you run these services, back up their databases and storage as well. For example, Face API stores liveness and search data in PostgreSQL and Milvus. See the [`faceapi`](../../charts/faceapi/README.md) chart |
+| **Database (MongoDB)** | Stores IDV records. You should encrypt backups to protect data. |
+| **Object storage** | Stores images, documents, and other persistent files. |
+| **Encryption key (Fernet key)** | Required to decrypt data restored from a database backup. You should store it separately from the database backup. |
+| **Kubernetes Secrets** | `idv-secrets` (credentials and the encryption key), the license Secret, and TLS certificates. Keep them in a secrets vault. You cannot recreate them from the chart. |
+| `values.yaml` | Contains the configuration needed to recreate the deployment. |
+| Chart and application versions | A backup must be restored with the version that wrote it. You should record them with every backup (`helm list -n regula-idv`). |
+| `docreader` and `faceapi` data | If you run these services, back up their databases and storage as well. For example, Face API stores liveness and search data in PostgreSQL and Milvus. See the [`faceapi`](../../charts/faceapi/README.md) chart. |
 
 Search indexes (OpenSearch or MongoDB Atlas) can be rebuilt, so backing them up is optional. Message broker contents are not part of the backup. If you manage the broker yourself, export its definitions (users, virtual hosts, and policies) so you can recreate it.
 
@@ -280,7 +280,7 @@ For pilot light and warm standby, replicate the following between the primary an
 - **Message broker:** Enable RabbitMQ clustering or federation.
 - **Document Reader and Face API:** Include `docreader` and `faceapi` and their data stores in the plan. IDV needs at least one of them for verification.
 
-Frontoffice (Public Preview), Backoffice, and Workflow support horizontal scaling, so they can run several instances behind a load balancer. Audit and Indexer do not scale out, but they can run idle at the recovery site. Scheduler is designed to run as a single instance, and multiple instances make each scheduled job run more than once. Run it against only one copy of the data at a time. At a recovery site, keep it switched off with `scheduler.replicas: 0` until you fail over, and switch it off on the failed site before you fail back. If you plan a multi-site setup that differs from this, confirm it with Regula.
+Frontoffice (Public Preview), Backoffice, and Workflow support horizontal scaling, so they can run several instances behind a load balancer. Audit and Indexer do not scale out, but they can run idle at the recovery site. Scheduler is designed to run as a single instance, and multiple instances make each scheduled job run more than once. Run it against only one copy of the data at a time. At a recovery site, keep it disabled with `scheduler.replicas: 0` until you fail over, and disable it on the failed site before you fail back. If you plan a multi-site setup that differs from this, confirm it with Regula.
 
 ### Prepare recovery site
 
